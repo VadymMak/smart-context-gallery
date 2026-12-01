@@ -4,6 +4,7 @@ import { getShareById, isShareExpired } from '@/lib/shares';
 import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { IMAGE_EXTS, RAW_EXTS } from '@/lib/file-types';
+import { imageHeaders } from '@/lib/http';
 
 export const maxDuration = 60;
 
@@ -11,12 +12,9 @@ function toArrayBuffer(u8: Uint8Array<ArrayBufferLike>): ArrayBuffer {
   return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer;
 }
 
-function disposition(key: string, contentType: string, download: boolean): string | undefined {
-  if (!download) return undefined;
+function downloadName(key: string, contentType: string): string {
   const ext = contentType === 'image/jpeg' ? '.jpg' : '.webp';
-  const name = (key.split('/').pop() ?? 'preview').replace(/\.[^.]+$/, ext);
-  const ascii = name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+  return (key.split('/').pop() ?? 'preview').replace(/\.[^.]+$/, ext);
 }
 
 export async function GET(
@@ -64,16 +62,14 @@ export async function GET(
       const cached = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: cacheKey }));
       if (cached.Body) {
         const contentType = cacheKey.endsWith('.jpg') ? 'image/jpeg' : 'image/webp';
-        const etag = cached.ETag ?? `"${cacheKey}"`;
-        const disp = disposition(key, contentType, download);
         return new Response(cached.Body.transformToWebStream(), {
-          headers: {
-            'Content-Type': contentType,
-            'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
-            'ETag': etag,
-            'Vary': 'Accept',
-            ...(disp ? { 'Content-Disposition': disp } : {}),
-          },
+          headers: imageHeaders({
+            contentType,
+            key,
+            length: 0,
+            etag: cached.ETag || undefined,
+            filename: download ? downloadName(key, contentType) : undefined,
+          }),
         });
       }
     } catch {
@@ -117,15 +113,13 @@ export async function GET(
       console.warn('[share/img-preview] cache write could not be issued:', e);
     }
 
-    const disp = disposition(key, contentType, download);
     return new Response(toArrayBuffer(body), {
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
-        'ETag': `"${key}-${body.length}"`,
-        'Vary': 'Accept',
-        ...(disp ? { 'Content-Disposition': disp } : {}),
-      },
+      headers: imageHeaders({
+        contentType,
+        key,
+        length: body.length,
+        filename: download ? downloadName(key, contentType) : undefined,
+      }),
     });
   }
 
@@ -156,14 +150,12 @@ export async function GET(
     console.warn('[share/img-preview] cache write could not be issued:', e);
   }
 
-  const disp = disposition(key, 'image/webp', download);
   return new Response(toArrayBuffer(previewBuffer), {
-    headers: {
-      'Content-Type': 'image/webp',
-      'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
-      'ETag': `"${key}-${previewBuffer.length}"`,
-      'Vary': 'Accept',
-      ...(disp ? { 'Content-Disposition': disp } : {}),
-    },
+    headers: imageHeaders({
+      contentType: 'image/webp',
+      key,
+      length: previewBuffer.length,
+      filename: download ? downloadName(key, 'image/webp') : undefined,
+    }),
   });
 }

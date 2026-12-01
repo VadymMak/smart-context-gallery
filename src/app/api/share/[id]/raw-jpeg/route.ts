@@ -4,7 +4,7 @@ import { getShareById, isShareExpired } from '@/lib/shares';
 import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { RAW_EXTS } from '@/lib/file-types';
-import { contentDisposition } from '@/lib/http';
+import { imageHeaders } from '@/lib/http';
 
 export const maxDuration = 60;
 
@@ -43,7 +43,6 @@ export async function GET(
 
   const basename = key.split('/').pop() ?? 'photo';
   const jpegName = basename.replace(/\.[^.]+$/, '.jpg');
-  const dispHeader = contentDisposition(jpegName, download);
 
   // ── Cache hit: _raws/${key}.jpg (saved by batch generator) ─────────────
   const rawsKey = `_raws/${key}.jpg`;
@@ -51,12 +50,13 @@ export async function GET(
     const cached = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: rawsKey }));
     if (cached.Body) {
       return new Response(cached.Body.transformToWebStream(), {
-        headers: {
-          'Content-Type': 'image/jpeg',
-          'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
-          'Content-Disposition': dispHeader,
-          ...(cached.ETag ? { 'ETag': cached.ETag } : {}),
-        },
+        headers: imageHeaders({
+          contentType: 'image/jpeg',
+          key,
+          length: 0,
+          etag: cached.ETag || undefined,
+          filename: download ? jpegName : undefined,
+        }),
       });
     }
   } catch {
@@ -96,11 +96,11 @@ export async function GET(
   }
 
   return new Response(toArrayBuffer(jpeg), {
-    headers: {
-      'Content-Type': 'image/jpeg',
-      'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
-      'Content-Disposition': dispHeader,
-      'ETag': `"${key}-${jpeg.length}"`,
-    },
+    headers: imageHeaders({
+      contentType: 'image/jpeg',
+      key,
+      length: jpeg.length,
+      filename: download ? jpegName : undefined,
+    }),
   });
 }

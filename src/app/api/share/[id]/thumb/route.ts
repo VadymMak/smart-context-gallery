@@ -4,6 +4,7 @@ import { getShareById, isShareExpired } from '@/lib/shares';
 import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { IMAGE_EXTS, RAW_EXTS } from '@/lib/file-types';
+import { imageHeaders } from '@/lib/http';
 
 export const maxDuration = 60;
 
@@ -44,14 +45,13 @@ export async function GET(
       const cached = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: cacheKey }));
       if (cached.Body) {
         const contentType = cacheKey.endsWith('.jpg') ? 'image/jpeg' : 'image/webp';
-        const etag = cached.ETag ?? `"${cacheKey}"`;
         return new Response(cached.Body.transformToWebStream(), {
-          headers: {
-            'Content-Type': contentType,
-            'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
-            'ETag': etag,
-            'Vary': 'Accept',
-          },
+          headers: imageHeaders({
+            contentType,
+            key,
+            length: 0,
+            etag: cached.ETag || undefined,
+          }),
         });
       }
     } catch {
@@ -100,12 +100,7 @@ export async function GET(
     }
 
     return new Response(toArrayBuffer(body), {
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
-        'ETag': `"${key}-${body.length}"`,
-        'Vary': 'Accept',
-      },
+      headers: imageHeaders({ contentType, key, length: body.length }),
     });
   }
 
@@ -137,11 +132,6 @@ export async function GET(
   }
 
   return new Response(toArrayBuffer(thumbBuffer), {
-    headers: {
-      'Content-Type': 'image/webp',
-      'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
-      'ETag': `"${key}-${thumbBuffer.length}"`,
-      'Vary': 'Accept',
-    },
+    headers: imageHeaders({ contentType: 'image/webp', key, length: thumbBuffer.length }),
   });
 }
