@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { requireAuth, getCurrentUser } from '@/lib/auth';
 import { r2, BUCKET } from '@/lib/r2';
-import { loadMetadata } from '@/lib/metadata';
+import { loadAllMetadata } from '@/lib/metadata';
 
 export const maxDuration = 60;
 
@@ -37,7 +37,7 @@ export async function GET() {
       continuationToken = response.NextContinuationToken;
     } while (continuationToken);
 
-    const metadata = await loadMetadata();
+    const metadata = await loadAllMetadata();
     const metadataKeys = new Set(Object.keys(metadata.images));
 
     const userFiles = allObjects.filter(

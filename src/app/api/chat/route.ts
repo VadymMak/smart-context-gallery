@@ -23,8 +23,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const store = await loadMetadata();
-    const userImages = Object.values(store.images).filter((i) => i.key.startsWith(`${user.id}/`));
+    const store = await loadMetadata(user.id);
+    const userImages = Object.values(store.images);
     const imageCount = userImages.length;
     const folders = [...new Set(userImages.map((i) => i.folder))];
     const projects = [...new Set(userImages.map((i) => i.project).filter((p): p is string => !!p))];
@@ -125,7 +125,7 @@ Respond ONLY with valid JSON. Understand English, Russian, and Ukrainian — res
           result = { type: 'text', message: `No images found matching "${action.params?.query}"` };
         } else {
           const projectName = String(action.params?.project || 'unnamed');
-          await assignProject(images.map((i) => i.key), projectName);
+          await assignProject(images.map((i) => i.key), projectName, user.id);
           result = {
             type: 'text',
             message: `Assigned ${images.length} image(s) to project "${projectName}"`,

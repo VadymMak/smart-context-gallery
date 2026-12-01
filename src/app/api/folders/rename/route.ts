@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     const response = await r2.send(listCmd);
     const objects = response.Contents || [];
 
-    const store = await loadMetadata();
+    const store = await loadMetadata(user.id);
     let movedCount = 0;
 
     for (const obj of objects) {
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       movedCount++;
     }
 
-    await saveMetadata(store);
+    await saveMetadata(user.id, store);
 
     return NextResponse.json({ renamed: { from: oldPath, to: newPath }, moved: movedCount });
   } catch (error) {

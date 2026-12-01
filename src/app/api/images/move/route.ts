@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const store = await loadMetadata();
+  const store = await loadMetadata(user.id);
   const results: { oldKey: string; newKey: string }[] = [];
 
   for (const oldKey of keys as string[]) {
@@ -59,6 +59,6 @@ export async function POST(request: NextRequest) {
     results.push({ oldKey, newKey });
   }
 
-  await saveMetadata(store);
+  await saveMetadata(user.id, store);
   return NextResponse.json({ moved: results });
 }

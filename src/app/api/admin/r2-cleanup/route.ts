@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { ListObjectsV2Command, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { requireAdmin } from '@/lib/auth';
 import { r2, BUCKET } from '@/lib/r2';
-import { loadMetadata, saveMetadata } from '@/lib/metadata';
+import { loadAllMetadata, loadMetadata, saveMetadata } from '@/lib/metadata';
 
 export const maxDuration = 60;
 
@@ -42,7 +42,7 @@ export async function POST() {
     const orphanedKeys = allKeys.filter(isOrphaned);
 
     if (orphanedKeys.length === 0) {
-      const store = await loadMetadata();
+      const store = await loadAllMetadata();
       return NextResponse.json({
         deleted: 0,
         deletedKeys: [],
@@ -69,20 +69,29 @@ export async function POST() {
       }
     }
 
-    // 4. Remove deleted keys from _metadata.json (one atomic write)
-    const store = await loadMetadata();
+    // 4. Remove deleted keys from per-user metadata files
+    const allStore = await loadAllMetadata();
     let metadataEntriesRemoved = 0;
+    const affectedUsers = new Set<string>();
     for (const key of deletedKeys) {
-      if (store.images[key]) {
-        delete store.images[key];
+      if (allStore.images[key]) {
+        const uid = key.split('/')[0];
+        affectedUsers.add(uid);
+        delete allStore.images[key];
         metadataEntriesRemoved++;
       }
     }
-    await saveMetadata(store);
+    for (const uid of affectedUsers) {
+      const userStore = await loadMetadata(uid);
+      for (const key of deletedKeys) {
+        delete userStore.images[key];
+      }
+      await saveMetadata(uid, userStore);
+    }
 
     // 5. Count remaining
     const remainingR2 = allKeys.length - deletedKeys.length;
-    const remainingMeta = Object.keys(store.images).length;
+    const remainingMeta = Object.keys(allStore.images).length;
 
     console.log(
       `[r2-cleanup] Deleted ${deletedKeys.length} orphaned objects, ` +

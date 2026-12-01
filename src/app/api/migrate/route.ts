@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { r2, BUCKET, listImages } from '@/lib/r2';
 import { CopyObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { loadMetadata, saveMetadata } from '@/lib/metadata';
+import { loadAllMetadata, loadMetadata, saveMetadata } from '@/lib/metadata';
 
 // POST /api/migrate?targetUserId=user_xxx
 // One-time migration: moves all prefixless images into a userId prefix.
@@ -25,9 +25,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: 'Nothing to migrate', moved: [], count: 0 });
   }
 
-  const store = await loadMetadata();
+  const allStore = await loadAllMetadata();
   const moved: string[] = [];
   const errors: string[] = [];
+
+  const targetStore = await loadMetadata(targetUserId);
 
   for (const img of legacy) {
     const newKey = `${targetUserId}/${img.key}`;
@@ -42,9 +44,8 @@ export async function POST(request: NextRequest) {
         Key: img.key,
       }));
 
-      if (store.images[img.key]) {
-        store.images[newKey] = { ...store.images[img.key], key: newKey };
-        delete store.images[img.key];
+      if (allStore.images[img.key]) {
+        targetStore.images[newKey] = { ...allStore.images[img.key], key: newKey };
       }
 
       moved.push(`${img.key} → ${newKey}`);
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  await saveMetadata(store);
+  await saveMetadata(targetUserId, targetStore);
 
   return NextResponse.json({ moved, errors, count: moved.length });
 }

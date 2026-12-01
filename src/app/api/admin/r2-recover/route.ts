@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { ListObjectsV2Command, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { requireAuth, getCurrentUser } from '@/lib/auth';
 import { r2, BUCKET } from '@/lib/r2';
-import { loadMetadata, saveMetadata, type ImageMetadata } from '@/lib/metadata';
+import { loadAllMetadata, loadMetadata, saveMetadata, type ImageMetadata } from '@/lib/metadata';
 import { analyzeImage } from '@/lib/vision';
 
 export const maxDuration = 60;
@@ -70,9 +70,9 @@ export async function POST() {
       continuationToken = response.NextContinuationToken;
     } while (continuationToken);
 
-    // 2. Load current metadata
-    const store = await loadMetadata();
-    const existingKeys = new Set(Object.keys(store.images));
+    // 2. Load current metadata (all users)
+    const allStore = await loadAllMetadata();
+    const existingKeys = new Set(Object.keys(allStore.images));
 
     // 3. Find orphaned files
     const orphaned = allObjects.filter((o) => !existingKeys.has(o.key));
@@ -137,9 +137,8 @@ export async function POST() {
           }
         }
 
-        // Add to store (don't overwrite existing entries)
-        if (!store.images[obj.key]) {
-          store.images[obj.key] = meta;
+        if (!allStore.images[obj.key]) {
+          allStore.images[obj.key] = meta;
           recoveredCount++;
           details.push({ key: obj.key, status: 'recovered' });
         }
@@ -150,9 +149,22 @@ export async function POST() {
       }
     }
 
-    // 4. Save updated metadata once (atomic batch write)
+    // 4. Save recovered entries into per-user metadata files
     if (recoveredCount > 0) {
-      await saveMetadata(store);
+      const byUser = new Map<string, ImageMetadata[]>();
+      for (const d of details) {
+        if (d.status !== 'recovered') continue;
+        const meta = allStore.images[d.key];
+        if (!meta) continue;
+        const uid = d.key.split('/')[0];
+        if (!byUser.has(uid)) byUser.set(uid, []);
+        byUser.get(uid)!.push(meta);
+      }
+      for (const [uid, metas] of byUser) {
+        const userStore = await loadMetadata(uid);
+        for (const m of metas) userStore.images[m.key] = m;
+        await saveMetadata(uid, userStore);
+      }
     }
 
     return NextResponse.json({

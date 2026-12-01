@@ -10,18 +10,15 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const store = await loadMetadata();
-    const userImages = Object.fromEntries(
-      Object.entries(store.images).filter(([key]) => key.startsWith(`${user.id}/`))
-    );
+    const store = await loadMetadata(user.id);
     const userProjects = [
       ...new Set(
-        Object.values(userImages)
+        Object.values(store.images)
           .map((img) => img.project)
           .filter((p): p is string => !!p)
       ),
     ];
-    return NextResponse.json({ images: userImages, projects: userProjects });
+    return NextResponse.json({ images: store.images, projects: userProjects });
   } catch (error) {
     console.error('[metadata] Load error:', error);
     return NextResponse.json({ error: 'Failed to load metadata' }, { status: 500 });

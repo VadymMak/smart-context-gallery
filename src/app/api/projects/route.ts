@@ -10,11 +10,10 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   try {
-    const store = await loadMetadata();
+    const store = await loadMetadata(user.id);
     const userProjects = [
       ...new Set(
         Object.values(store.images)
-          .filter((img) => img.key.startsWith(`${user.id}/`))
           .map((img) => img.project)
           .filter((p): p is string => !!p)
       ),
@@ -46,7 +45,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    await assignProject(keys, project);
+    await assignProject(keys, project, user.id);
     return NextResponse.json({ success: true, project, count: keys.length });
   } catch (error) {
     console.error('[projects] Assign error:', error);

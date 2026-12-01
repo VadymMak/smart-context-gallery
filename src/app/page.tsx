@@ -16,13 +16,10 @@ export default async function HomePage() {
   const [images, folders, metadataStore] = await Promise.all([
     listImages(undefined, user.id),
     listAllFolderPaths(user.id),
-    loadMetadata(),
+    loadMetadata(user.id),
   ]);
 
-  // Scope metadata to this user's images only
-  const userMetadata = Object.fromEntries(
-    Object.entries(metadataStore.images).filter(([key]) => key.startsWith(`${user.id}/`))
-  );
+  const userMetadata = metadataStore.images;
   const userProjects = [
     ...new Set(
       Object.values(userMetadata)
