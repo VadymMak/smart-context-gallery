@@ -1,6 +1,6 @@
 /** Raster images sharp can decode directly. */
 export const IMAGE_EXTS = new Set([
-  'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif', 'heic',
+  'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif', 'heic', 'heif', 'hif',
 ]);
 
 /** Vector — passed through, never resized by sharp. */
