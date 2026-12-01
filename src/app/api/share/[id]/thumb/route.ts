@@ -88,13 +88,16 @@ export async function GET(
     const contentType = webp ? 'image/webp' : 'image/jpeg';
     const saveKey = webp ? webpKey : jpegKey;
 
-    r2.send(new PutObjectCommand({
-      Bucket: BUCKET,
-      Key: saveKey,
-      Body: body,
-      ContentType: contentType,
-      Metadata: { 'source-key': key },
-    })).catch(() => {});
+    try {
+      void r2.send(new PutObjectCommand({
+        Bucket: BUCKET,
+        Key: saveKey,
+        Body: body,
+        ContentType: contentType,
+      })).catch((e) => console.warn('[share/thumb] cache write failed:', e));
+    } catch (e) {
+      console.warn('[share/thumb] cache write could not be issued:', e);
+    }
 
     return new Response(toArrayBuffer(body), {
       headers: {
@@ -122,13 +125,16 @@ export async function GET(
     });
   }
 
-  r2.send(new PutObjectCommand({
-    Bucket: BUCKET,
-    Key: webpKey,
-    Body: thumbBuffer,
-    ContentType: 'image/webp',
-    Metadata: { 'source-key': key },
-  })).catch(() => {});
+  try {
+    void r2.send(new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: webpKey,
+      Body: thumbBuffer,
+      ContentType: 'image/webp',
+    })).catch((e) => console.warn('[share/thumb] cache write failed:', e));
+  } catch (e) {
+    console.warn('[share/thumb] cache write could not be issued:', e);
+  }
 
   return new Response(toArrayBuffer(thumbBuffer), {
     headers: {

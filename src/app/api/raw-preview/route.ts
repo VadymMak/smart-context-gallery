@@ -64,13 +64,16 @@ export async function GET(req: NextRequest) {
   console.log('[raw-preview] output:', output.length, 'bytes', contentType);
 
   // ── Cache in R2 (fire-and-forget) ───────────────────────────────────────
-  r2.send(new PutObjectCommand({
-    Bucket: BUCKET,
-    Key: cacheKey,
-    Body: output,
-    ContentType: contentType,
-    Metadata: { 'source-key': key },
-  })).catch((err) => console.warn('[raw-preview] cache write failed:', err));
+  try {
+    void r2.send(new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: cacheKey,
+      Body: output,
+      ContentType: contentType,
+    })).catch((err) => console.warn('[raw-preview] cache write failed:', err));
+  } catch (e) {
+    console.warn('[raw-preview] cache write could not be issued:', e);
+  }
 
   return new Response(toArrayBuffer(output), {
     headers: {

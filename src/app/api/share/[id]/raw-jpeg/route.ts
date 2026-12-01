@@ -4,6 +4,7 @@ import { getShareById, isShareExpired } from '@/lib/shares';
 import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { RAW_EXTS } from '@/lib/file-types';
+import { contentDisposition } from '@/lib/http';
 
 export const maxDuration = 60;
 
@@ -42,7 +43,7 @@ export async function GET(
 
   const basename = key.split('/').pop() ?? 'photo';
   const jpegName = basename.replace(/\.[^.]+$/, '.jpg');
-  const dispHeader = download ? `attachment; filename="${jpegName}"` : `inline; filename="${jpegName}"`;
+  const dispHeader = contentDisposition(jpegName, download);
 
   // ── Cache hit: _raws/${key}.jpg (saved by batch generator) ─────────────
   const rawsKey = `_raws/${key}.jpg`;
@@ -83,13 +84,16 @@ export async function GET(
   const { jpeg } = extracted;
 
   // Save to _raws/ for future requests (fire-and-forget)
-  r2.send(new PutObjectCommand({
-    Bucket: BUCKET,
-    Key: rawsKey,
-    Body: jpeg,
-    ContentType: 'image/jpeg',
-    Metadata: { 'source-key': key },
-  })).catch(() => {});
+  try {
+    void r2.send(new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: rawsKey,
+      Body: jpeg,
+      ContentType: 'image/jpeg',
+    })).catch((e) => console.warn('[share/raw-jpeg] cache write failed:', e));
+  } catch (e) {
+    console.warn('[share/raw-jpeg] cache write could not be issued:', e);
+  }
 
   return new Response(toArrayBuffer(jpeg), {
     headers: {

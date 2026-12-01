@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getShareById, isShareExpired } from '@/lib/shares';
 import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { contentDisposition } from '@/lib/http';
 
 export async function GET(
   request: NextRequest,
@@ -37,7 +38,7 @@ export async function GET(
   }
 
   if (isDownloadAction) {
-    headers['Content-Disposition'] = `attachment; filename="${share.fileName}"`;
+    headers['Content-Disposition'] = contentDisposition(share.fileName, true);
     headers['Cache-Control'] = 'private, max-age=3600';
   } else if (share.mode === 'preview') {
     // Never cache preview — R2 URL must stay hidden

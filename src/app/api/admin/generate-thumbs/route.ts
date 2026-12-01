@@ -93,9 +93,9 @@ export async function GET(req: NextRequest) {
             const [thumb, preview] = await Promise.all([toWebpThumb(embedded, orientation), toWebpPreview(embedded, orientation)]);
 
             const saves = [
-              thumb && r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: thumbKey,   Body: thumb,    ContentType: 'image/webp', Metadata: { 'source-key': key } })),
-              preview && r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: previewKey, Body: preview, ContentType: 'image/webp', Metadata: { 'source-key': key } })),
-              r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: rawKey, Body: embedded, ContentType: 'image/jpeg', Metadata: { 'source-key': key } })),
+              thumb && r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: thumbKey,   Body: thumb,    ContentType: 'image/webp' })),
+              preview && r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: previewKey, Body: preview, ContentType: 'image/webp' })),
+              r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: rawKey, Body: embedded, ContentType: 'image/jpeg' })),
             ].filter(Boolean) as Promise<unknown>[];
             await Promise.all(saves);
 

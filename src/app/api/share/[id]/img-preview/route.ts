@@ -15,7 +15,8 @@ function disposition(key: string, contentType: string, download: boolean): strin
   if (!download) return undefined;
   const ext = contentType === 'image/jpeg' ? '.jpg' : '.webp';
   const name = (key.split('/').pop() ?? 'preview').replace(/\.[^.]+$/, ext);
-  return `attachment; filename="${name}"`;
+  const ascii = name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
 
 export async function GET(
@@ -105,13 +106,16 @@ export async function GET(
     const body = webp ?? embedded;
     const contentType = webp ? 'image/webp' : 'image/jpeg';
 
-    r2.send(new PutObjectCommand({
-      Bucket: BUCKET,
-      Key: previewKey,
-      Body: body,
-      ContentType: contentType,
-      Metadata: { 'source-key': key },
-    })).catch(() => {});
+    try {
+      void r2.send(new PutObjectCommand({
+        Bucket: BUCKET,
+        Key: previewKey,
+        Body: body,
+        ContentType: contentType,
+      })).catch((e) => console.warn('[share/img-preview] cache write failed:', e));
+    } catch (e) {
+      console.warn('[share/img-preview] cache write could not be issued:', e);
+    }
 
     const disp = disposition(key, contentType, download);
     return new Response(toArrayBuffer(body), {
@@ -141,13 +145,16 @@ export async function GET(
     });
   }
 
-  r2.send(new PutObjectCommand({
-    Bucket: BUCKET,
-    Key: previewKey,
-    Body: previewBuffer,
-    ContentType: 'image/webp',
-    Metadata: { 'source-key': key },
-  })).catch(() => {});
+  try {
+    void r2.send(new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: previewKey,
+      Body: previewBuffer,
+      ContentType: 'image/webp',
+    })).catch((e) => console.warn('[share/img-preview] cache write failed:', e));
+  } catch (e) {
+    console.warn('[share/img-preview] cache write could not be issued:', e);
+  }
 
   const disp = disposition(key, 'image/webp', download);
   return new Response(toArrayBuffer(previewBuffer), {

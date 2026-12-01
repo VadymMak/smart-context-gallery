@@ -56,21 +56,18 @@ async function generateRawVersions(key: string): Promise<void> {
       Key: `_thumbs/${key}.webp`,
       Body: thumb,
       ContentType: 'image/webp',
-      Metadata: { 'source-key': key },
     })),
     preview && r2.send(new PutObjectCommand({
       Bucket: BUCKET,
       Key: `_previews/${key}.webp`,
       Body: preview,
       ContentType: 'image/webp',
-      Metadata: { 'source-key': key },
     })),
     r2.send(new PutObjectCommand({
       Bucket: BUCKET,
       Key: `_raws/${key}.jpg`,
       Body: embedded,
       ContentType: 'image/jpeg',
-      Metadata: { 'source-key': key },
     })),
   ].filter(Boolean) as Promise<unknown>[];
 

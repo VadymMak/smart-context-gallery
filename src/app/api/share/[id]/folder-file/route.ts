@@ -3,6 +3,7 @@ import { getShareById, isShareExpired } from '@/lib/shares';
 import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { IMAGE_EXTS } from '@/lib/file-types';
+import { contentDisposition } from '@/lib/http';
 
 const MIME: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
@@ -101,7 +102,7 @@ export async function GET(
   if (share.mode === 'download') {
     const isDownload = request.nextUrl.searchParams.get('download') === '1';
     headers['Content-Disposition'] = isDownload
-      ? `attachment; filename="${filename}"`
+      ? contentDisposition(filename, true)
       : 'inline';
   } else {
     headers['Content-Disposition'] = 'inline';

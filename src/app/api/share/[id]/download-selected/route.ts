@@ -3,6 +3,7 @@ import { getShareById, isShareExpired } from '@/lib/shares';
 import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { ZipArchive } from 'archiver';
+import { contentDisposition } from '@/lib/http';
 
 const MAX_FILES = 100;
 const MAX_BYTES = 500 * 1024 * 1024; // 500 MB
@@ -88,12 +89,12 @@ export async function POST(
   });
 
   const buffer = Buffer.concat(chunks);
-  const folderName = share.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const zipName = `${share.fileName}-selected.zip`;
 
   return new Response(buffer, {
     headers: {
       'Content-Type': 'application/zip',
-      'Content-Disposition': `attachment; filename="${folderName}-selected.zip"`,
+      'Content-Disposition': contentDisposition(zipName, true),
       'Content-Length': String(buffer.length),
     },
   });

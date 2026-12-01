@@ -103,13 +103,16 @@ export async function GET(req: NextRequest) {
     }
 
     // ── Cache in R2 ──────────────────────────────────────────────────────────
-    r2.send(new PutObjectCommand({
-      Bucket: BUCKET,
-      Key: cacheKey,
-      Body: thumbnail,
-      ContentType: 'image/webp',
-      Metadata: { 'source-key': key },
-    })).catch((e) => console.warn('[thumb] cache save failed:', e));
+    try {
+      void r2.send(new PutObjectCommand({
+        Bucket: BUCKET,
+        Key: cacheKey,
+        Body: thumbnail,
+        ContentType: 'image/webp',
+      })).catch((e) => console.warn('[thumb] cache save failed:', e));
+    } catch (e) {
+      console.warn('[thumb] cache write could not be issued:', e);
+    }
 
     return new Response(toArrayBuffer(thumbnail), {
       headers: {
