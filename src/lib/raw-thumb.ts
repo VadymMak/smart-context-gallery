@@ -1,8 +1,8 @@
 /**
- * CR2 thumbnail extractor + WebP converter.
- * Uses TIFF/IFD structure (official Canon CR2 spec).
+ * RAW thumbnail extractor + WebP converter.
+ * Handles CR2, CR3, NEF, ARW, DNG, RAF, RW2, ORF, PEF via TIFF/IFD walk
+ * with byte-carve fallback for files whose IFD preview is too small (e.g. Sony ARW 160×120).
  * sharp@0.34.5 confirmed working on Vercel.
- * Source: http://lclevy.free.fr/cr2/
  */
 
 /** Returns true only for standard 8-bit JPEGs (precision=8 in SOF marker).
@@ -120,6 +120,20 @@ export function extractRawThumbnail(buffer: Buffer): ExtractResult | null {
       if (nextOffPos + 4 <= buffer.length) {
         const nextIfd = readU32(nextOffPos);
         if (nextIfd > 0) pending.push(nextIfd);
+      }
+    }
+
+    // Sony ARW stores only a 160×120 thumbnail in JPEGInterchangeFormat;
+    // the full-size preview lives in MakerNote and is not IFD-addressable.
+    // Fall back to byte carve when IFD preview is too small.
+    const MIN_USEFUL_PREVIEW_BYTES = 100 * 1024;
+
+    if (bestJpeg && bestJpeg.length < MIN_USEFUL_PREVIEW_BYTES) {
+      console.log('[raw-thumb] IFD preview too small (%d bytes), trying byte carve', bestJpeg.length);
+      const carved = byteCarve(buffer);
+      if (carved && carved.length > bestJpeg.length) {
+        console.log('[raw-thumb] byteCarve found larger preview (%d bytes)', carved.length);
+        return { jpeg: carved, orientation };
       }
     }
 
