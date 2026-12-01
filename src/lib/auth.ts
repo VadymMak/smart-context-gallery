@@ -1,110 +1,35 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { timingSafeEqual } from 'node:crypto';
 import { nanoid } from 'nanoid';
 import { verifyUser, loadUsers, saveUsers, type User } from '@/lib/users';
-
-const SESSION_COOKIE = 'ak-gallery-session';
-const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days in seconds
+import {
+  signSession,
+  verifySession,
+  SESSION_COOKIE,
+  SESSION_MAX_AGE,
+  type SessionPayload,
+} from '@/lib/session';
 
 function getSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (!secret) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error(
-        'SESSION_SECRET is not set. The app refuses to start without it. ' +
-        'Generate one with: openssl rand -base64 48',
-      );
-    }
-    return 'dev-only-insecure-fallback-do-not-use-in-production';
+    throw new Error(
+      'SESSION_SECRET is not set. The app refuses to start without it. ' +
+      'Generate one with: openssl rand -base64 48',
+    );
   }
   return secret;
 }
 
-function base64url(buf: ArrayBuffer): string {
-  return Buffer.from(buf)
-    .toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-}
-
-function base64urlToBuffer(str: string): Buffer {
-  const padded = str.replace(/-/g, '+').replace(/_/g, '/');
-  return Buffer.from(padded, 'base64');
-}
-
-async function hmacSign(payload: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(getSecret()),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  return base64url(sig);
-}
-
-interface SessionPayload {
-  id: string;
-  username: string;
-  displayName: string;
-  role: 'admin' | 'member';
-  exp: number;
-}
-
-function makeSessionValue(user: User): string {
-  const payload: SessionPayload = {
+function makeSessionPayload(user: User): SessionPayload {
+  return {
     id: user.id,
     username: user.username,
     displayName: user.displayName,
     role: user.role,
     exp: Date.now() + SESSION_MAX_AGE * 1000,
   };
-  return JSON.stringify(payload);
-}
-
-async function signPayload(json: string): Promise<string> {
-  const payloadB64 = base64url(new TextEncoder().encode(json).buffer as ArrayBuffer);
-  const sig = await hmacSign(payloadB64);
-  return `${payloadB64}.${sig}`;
-}
-
-async function verifyAndParse(cookie: string): Promise<User | null> {
-  const dot = cookie.indexOf('.');
-  if (dot === -1) return null;
-
-  const payloadB64 = cookie.slice(0, dot);
-  const receivedSig = cookie.slice(dot + 1);
-
-  const expectedSig = await hmacSign(payloadB64);
-
-  const a = base64urlToBuffer(receivedSig);
-  const b = base64urlToBuffer(expectedSig);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-
-  try {
-    const json = Buffer.from(
-      payloadB64.replace(/-/g, '+').replace(/_/g, '/'),
-      'base64',
-    ).toString('utf-8');
-    const data = JSON.parse(json) as SessionPayload;
-
-    if (!data.exp || data.exp < Date.now()) return null;
-    if (!data.id || !data.username || !data.role) return null;
-
-    return {
-      id: data.id,
-      username: data.username,
-      displayName: data.displayName,
-      role: data.role,
-      createdAt: '',
-    };
-  } catch {
-    return null;
-  }
 }
 
 // ── Public API ──────────────────────────────────────────────────────────────
@@ -146,7 +71,17 @@ export async function getCurrentUser(): Promise<User | null> {
   const cookieStore = await cookies();
   const raw = cookieStore.get(SESSION_COOKIE)?.value;
   if (!raw) return null;
-  return verifyAndParse(raw);
+
+  const payload = await verifySession(raw, getSecret());
+  if (!payload) return null;
+
+  return {
+    id: payload.id,
+    username: payload.username,
+    displayName: payload.displayName,
+    role: payload.role,
+    createdAt: '',
+  };
 }
 
 export async function isAuthenticated(): Promise<boolean> {
@@ -154,8 +89,8 @@ export async function isAuthenticated(): Promise<boolean> {
 }
 
 export async function setAuthCookies(response: NextResponse, user: User): Promise<NextResponse> {
-  const json = makeSessionValue(user);
-  const signed = await signPayload(json);
+  const payload = makeSessionPayload(user);
+  const signed = await signSession(payload, getSecret());
   response.cookies.set(SESSION_COOKIE, signed, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

@@ -1,17 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifySession, SESSION_COOKIE } from '@/lib/session';
 
-const PUBLIC_PATHS = ['/login', '/api/auth', '/share', '/api/admin'];
+const PUBLIC_PATHS = ['/login', '/api/auth', '/share'];
+const PUBLIC_EXACT = ['/api/admin/generate-thumbs'];
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow login page and auth endpoints (including logout)
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     return NextResponse.next();
   }
 
-  const auth = request.cookies.get('ak-gallery-auth')?.value;
-  if (auth !== 'authenticated') {
+  if (PUBLIC_EXACT.some((p) => pathname === p)) {
+    return NextResponse.next();
+  }
+
+  const raw = request.cookies.get(SESSION_COOKIE)?.value;
+  const session = raw
+    ? await verifySession(raw, process.env.SESSION_SECRET!)
+    : null;
+
+  if (!session) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
