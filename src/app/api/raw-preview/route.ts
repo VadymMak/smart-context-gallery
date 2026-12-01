@@ -4,6 +4,8 @@ import { r2, BUCKET } from '@/lib/r2';
 import { getCurrentUser } from '@/lib/auth';
 import { extractRawThumbnail, toWebpPreview } from '@/lib/raw-thumb';
 
+export const maxDuration = 60;
+
 function toArrayBuffer(u8: Uint8Array<ArrayBufferLike>): ArrayBuffer {
   return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer;
 }

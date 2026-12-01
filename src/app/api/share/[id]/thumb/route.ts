@@ -5,6 +5,8 @@ import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { IMAGE_EXTS, RAW_EXTS } from '@/lib/file-types';
 
+export const maxDuration = 60;
+
 function toArrayBuffer(u8: Uint8Array<ArrayBufferLike>): ArrayBuffer {
   return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer;
 }

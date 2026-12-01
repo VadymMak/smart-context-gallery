@@ -6,6 +6,8 @@ import { getCurrentUser } from '@/lib/auth';
 import { extractRawThumbnail, toWebpThumb } from '@/lib/raw-thumb';
 import { isRaw } from '@/lib/file-types';
 
+export const maxDuration = 60;
+
 console.log('[thumb] MODULE LOADED v2 - dynamic sharp only');
 
 function toArrayBuffer(u8: Uint8Array<ArrayBufferLike>): ArrayBuffer {

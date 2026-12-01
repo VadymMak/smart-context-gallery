@@ -6,6 +6,8 @@ import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { isRaw } from '@/lib/file-types';
 
+export const maxDuration = 60;
+
 function getFileCategory(filename: string): string {
   const ext = filename.toLowerCase().split('.').pop() || '';
   const map: Record<string, string> = {
