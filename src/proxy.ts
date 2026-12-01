@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifySession, SESSION_COOKIE } from '@/lib/session';
+import { verifySession, getSecret, SESSION_COOKIE } from '@/lib/session';
 
 const PUBLIC_PATHS = ['/login', '/api/auth', '/share'];
 const PUBLIC_EXACT = ['/api/admin/generate-thumbs'];
@@ -17,7 +17,7 @@ export async function proxy(request: NextRequest) {
 
   const raw = request.cookies.get(SESSION_COOKIE)?.value;
   const session = raw
-    ? await verifySession(raw, process.env.SESSION_SECRET!)
+    ? await verifySession(raw, getSecret())
     : null;
 
   if (!session) {

@@ -6,21 +6,11 @@ import { verifyUser, loadUsers, saveUsers, type User } from '@/lib/users';
 import {
   signSession,
   verifySession,
+  getSecret,
   SESSION_COOKIE,
   SESSION_MAX_AGE,
   type SessionPayload,
 } from '@/lib/session';
-
-function getSecret(): string {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret) {
-    throw new Error(
-      'SESSION_SECRET is not set. The app refuses to start without it. ' +
-      'Generate one with: openssl rand -base64 48',
-    );
-  }
-  return secret;
-}
 
 function makeSessionPayload(user: User): SessionPayload {
   return {

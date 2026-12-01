@@ -70,3 +70,14 @@ export async function verifySession(value: string, secret: string): Promise<Sess
 
 export const SESSION_COOKIE = 'ak-gallery-session';
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days in seconds
+
+export function getSecret(): string {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    throw new Error(
+      'SESSION_SECRET is not set. The app refuses to start without it. ' +
+      'Generate one with: openssl rand -base64 48',
+    );
+  }
+  return secret;
+}
