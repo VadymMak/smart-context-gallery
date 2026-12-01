@@ -40,6 +40,10 @@ export async function GET(
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
+  if (share.mode === 'preview' && request.nextUrl.searchParams.get('download') === '1') {
+    return NextResponse.json({ error: 'Download not allowed for this share' }, { status: 403 });
+  }
+
   let response;
   try {
     response = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));

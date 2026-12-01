@@ -16,6 +16,10 @@ export async function GET(
 
   const isDownloadAction = request.nextUrl.searchParams.get('download') === '1';
 
+  if (share.mode === 'preview' && isDownloadAction) {
+    return NextResponse.json({ error: 'Download not allowed for this share' }, { status: 403 });
+  }
+
   const response = await r2.send(new GetObjectCommand({ Bucket: BUCKET, Key: share.fileKey }));
   const body = response.Body;
   if (!body) {
