@@ -4,6 +4,7 @@ import { requireAuth, getCurrentUser } from '@/lib/auth';
 import { addImageMetadata, type ImageMetadata } from '@/lib/metadata';
 import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { isRaw } from '@/lib/file-types';
 
 function getFileCategory(filename: string): string {
   const ext = filename.toLowerCase().split('.').pop() || '';
@@ -18,8 +19,6 @@ function getFileCategory(filename: string): string {
   };
   return map[ext] || 'file';
 }
-
-const RAW_EXT = /\.(cr2|cr3|nef|arw|dng|raf|rw2|orf|pef)$/i;
 
 async function generateRawVersions(key: string): Promise<void> {
   console.log('[generate] Starting for:', key);
@@ -122,7 +121,7 @@ export async function POST(request: NextRequest) {
     await addImageMetadata(meta);
 
     // Fire WebP generation after response is sent — does not block the client
-    if (RAW_EXT.test(filename)) {
+    if (isRaw(filename)) {
       after(() =>
         generateRawVersions(key).catch((err) =>
           console.error('[upload/metadata] generateRawVersions failed:', err)

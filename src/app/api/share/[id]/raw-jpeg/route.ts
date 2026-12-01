@@ -3,8 +3,7 @@ import { extractRawThumbnail } from '@/lib/raw-thumb';
 import { getShareById, isShareExpired } from '@/lib/shares';
 import { r2, BUCKET } from '@/lib/r2';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
-
-const RAW_EXTS = new Set(['cr2', 'cr3', 'nef', 'arw', 'dng', 'raf', 'rw2', 'orf', 'pef']);
+import { RAW_EXTS } from '@/lib/file-types';
 
 function toArrayBuffer(u8: Uint8Array<ArrayBufferLike>): ArrayBuffer {
   return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer;

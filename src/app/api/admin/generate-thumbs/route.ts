@@ -3,10 +3,9 @@ import { ListObjectsV2Command, GetObjectCommand, PutObjectCommand, HeadObjectCom
 import { r2, BUCKET } from '@/lib/r2';
 import { getCurrentUser } from '@/lib/auth';
 import { extractRawThumbnail, toWebpThumb, toWebpPreview } from '@/lib/raw-thumb';
+import { isRaw } from '@/lib/file-types';
 
 export const maxDuration = 300;
-
-const RAW_EXT = /\.(cr2|cr3|nef|arw|dng|raf|rw2|orf|pef)$/i;
 
 function toArrayBuffer(u8: Uint8Array<ArrayBufferLike>): ArrayBuffer {
   return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer;
@@ -50,7 +49,7 @@ export async function GET(req: NextRequest) {
             ContinuationToken: token,
           }));
           for (const obj of list.Contents ?? []) {
-            if (obj.Key && RAW_EXT.test(obj.Key)) {
+            if (obj.Key && isRaw(obj.Key)) {
               allKeys.push(obj.Key);
             }
           }

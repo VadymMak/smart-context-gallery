@@ -7,10 +7,10 @@ interface DownloadModalProps {
   onClose: () => void;
 }
 
-const RAW_EXT = /\.(cr2|cr3|nef|arw|dng|raf|rw2|orf|pef)$/i;
+import { isRaw as isRawFile } from '@/lib/file-types';
 
 export function DownloadModal({ fileKey, fileName, fileSizeMB, onClose }: DownloadModalProps) {
-  const isRaw = RAW_EXT.test(fileKey);
+  const isRaw = isRawFile(fileKey);
 
   const options = isRaw ? [
     {

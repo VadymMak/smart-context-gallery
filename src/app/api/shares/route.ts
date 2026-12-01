@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, getCurrentUser } from '@/lib/auth';
 import { createShare, getUserShares, deleteShare } from '@/lib/shares';
+import { IMAGE_EXTS, VECTOR_EXTS, extOf } from '@/lib/file-types';
 
 function getOrigin(request: NextRequest): string {
   const origin = request.headers.get('origin');
@@ -73,10 +74,9 @@ export async function POST(request: NextRequest) {
   }
 
   const fileName = fileKey.split('/').pop() || fileKey;
-  const ext = fileName.toLowerCase().split('.').pop() || '';
+  const ext = extOf(fileName);
   const videoExts = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm']);
-  const imageExts = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'heic', 'avif']);
-  const fileType = videoExts.has(ext) ? 'video' : imageExts.has(ext) ? 'image' : 'document';
+  const fileType = videoExts.has(ext) ? 'video' : (IMAGE_EXTS.has(ext) || VECTOR_EXTS.has(ext)) ? 'image' : 'document';
 
   const share = await createShare({
     fileKey,

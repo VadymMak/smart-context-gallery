@@ -4,10 +4,9 @@ import { r2, BUCKET } from '@/lib/r2';
 import { getShareById, isShareExpired } from '@/lib/shares';
 import { getCurrentUser } from '@/lib/auth';
 import { extractRawThumbnail, toWebpThumb } from '@/lib/raw-thumb';
+import { isRaw } from '@/lib/file-types';
 
 console.log('[thumb] MODULE LOADED v2 - dynamic sharp only');
-
-const RAW_EXT = /\.(cr2|cr3|nef|arw|dng|raf|rw2|orf|pef)$/i;
 
 function toArrayBuffer(u8: Uint8Array<ArrayBufferLike>): ArrayBuffer {
   return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer;
@@ -36,7 +35,7 @@ export async function GET(req: NextRequest) {
       if (!key.startsWith(`${user.id}/`)) return new Response('Forbidden', { status: 403 });
     }
 
-    const isRaw = RAW_EXT.test(key);
+    const rawFile = isRaw(key);
     const cacheKey = `_thumbs/${key}.webp`;
 
     // ── Cache hit ────────────────────────────────────────────────────────────
@@ -66,7 +65,7 @@ export async function GET(req: NextRequest) {
 
     let thumbnail: Buffer;
 
-    if (isRaw) {
+    if (rawFile) {
       // CR2: extract embedded JPEG → WebP via sharp@0.34.5
       const extracted = extractRawThumbnail(fileBuffer);
       if (!extracted) {

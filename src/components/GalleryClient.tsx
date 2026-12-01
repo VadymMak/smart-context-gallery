@@ -7,6 +7,7 @@ import type { Share } from '@/lib/shares';
 import { ShareModal } from '@/components/ShareModal';
 import { FolderShareModal } from '@/components/FolderShareModal';
 import { LazyThumb } from '@/components/LazyThumb';
+import { IMAGE_EXTS, VECTOR_EXTS, RAW_EXTS } from '@/lib/file-types';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -198,8 +199,6 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 // ─── File type helpers ────────────────────────────────────────────────────────
 
-const IMAGE_EXTS = new Set(['jpg','jpeg','png','gif','webp','svg','bmp','heic','avif']);
-const RAW_EXTS   = new Set(['cr2','cr3','nef','arw','dng','raf','rw2','orf','pef']);
 const DOC_EXTS   = new Set(['pdf','doc','docx']);
 const SHEET_EXTS = new Set(['xls','xlsx','csv']);
 const SLIDE_EXTS = new Set(['ppt','pptx']);
@@ -212,7 +211,7 @@ type FileKind = 'image' | 'raw' | 'pdf' | 'document' | 'spreadsheet' | 'presenta
 
 function getFileKind(filename: string): { kind: FileKind; color: string } {
   const ext = filename.toLowerCase().split('.').pop() || '';
-  if (IMAGE_EXTS.has(ext)) return { kind: 'image',        color: 'bg-blue-100 text-blue-700' };
+  if (IMAGE_EXTS.has(ext) || VECTOR_EXTS.has(ext)) return { kind: 'image',        color: 'bg-blue-100 text-blue-700' };
   if (RAW_EXTS.has(ext))   return { kind: 'raw',          color: 'bg-gray-100 text-gray-700' };
   if (ext === 'pdf')        return { kind: 'pdf',          color: 'bg-red-100 text-red-700' };
   if (DOC_EXTS.has(ext))   return { kind: 'document',     color: 'bg-blue-100 text-blue-700' };

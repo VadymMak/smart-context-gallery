@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getShareById, isShareExpired, incrementViewCount } from '@/lib/shares';
 import { listFolderFiles } from '@/lib/r2';
-
-const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic', 'bmp', 'svg']);
-const RAW_EXTS   = new Set(['cr2', 'cr3', 'nef', 'arw', 'dng', 'raf', 'rw2', 'orf', 'pef']);
+import { IMAGE_EXTS, VECTOR_EXTS, RAW_EXTS } from '@/lib/file-types';
 const VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm']);
 const DOC_EXTS   = new Set(['pdf', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt', 'txt', 'csv']);
 
@@ -29,7 +27,7 @@ export async function GET(
         size: f.size,
         lastModified: f.lastModified instanceof Date ? f.lastModified.toISOString() : String(f.lastModified),
         ext,
-        isImage: IMAGE_EXTS.has(ext),
+        isImage: IMAGE_EXTS.has(ext) || VECTOR_EXTS.has(ext),
         isRaw: RAW_EXTS.has(ext),
         isVideo: VIDEO_EXTS.has(ext),
         isDocument: DOC_EXTS.has(ext),

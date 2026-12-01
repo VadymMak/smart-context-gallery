@@ -3,13 +3,13 @@
 import { useState } from 'react';
 import type { Share } from '@/lib/shares';
 import type { FolderFile } from '@/lib/r2';
+import { IMAGE_EXTS, VECTOR_EXTS } from '@/lib/file-types';
 
-const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'heic', 'avif']);
 const VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm']);
 
 function getFileType(filename: string): 'image' | 'video' | 'pdf' | 'document' {
   const ext = filename.toLowerCase().split('.').pop() || '';
-  if (IMAGE_EXTS.has(ext)) return 'image';
+  if (IMAGE_EXTS.has(ext) || VECTOR_EXTS.has(ext)) return 'image';
   if (VIDEO_EXTS.has(ext)) return 'video';
   if (ext === 'pdf') return 'pdf';
   return 'document';

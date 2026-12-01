@@ -4,6 +4,7 @@ import { ProtectedVideoPlayer } from '@/components/ProtectedVideoPlayer';
 import ProtectedPdfViewer from '@/components/ProtectedPdfViewer';
 import ProtectedDocViewer from '@/components/ProtectedDocViewer';
 import { FolderShareView } from '@/components/FolderShareView';
+import { isRaw as isRawFile } from '@/lib/file-types';
 import { notFound } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -46,8 +47,7 @@ export default async function SharePage({ params }: Props) {
   }
 
   const isPreview = share.mode === 'preview';
-  const RAW_EXT = /\.(cr2|cr3|nef|arw|dng|raf|rw2|orf|pef)$/i;
-  const isRaw = RAW_EXT.test(share.fileName ?? '');
+  const isRaw = isRawFile(share.fileName ?? '');
   const isImage = share.fileType === 'image' || isRaw;
   const isVideo = share.fileType === 'video';
   const lowerName = share.fileName.toLowerCase();
