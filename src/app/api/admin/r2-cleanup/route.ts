@@ -38,7 +38,20 @@ export async function POST() {
       continuationToken = response.NextContinuationToken;
     } while (continuationToken);
 
-    // 2. Identify orphaned keys (no user_ prefix, not system files)
+    // 2. Guard: refuse to act when metadata appears completely empty —
+    //    deleting everything because we failed to load metadata is catastrophic.
+    const preCheck = await loadAllMetadata();
+    const userKeyCount = allKeys.filter((k) => k.startsWith('user_')).length;
+    if (Object.keys(preCheck.images).length === 0 && userKeyCount > 0) {
+      return NextResponse.json({
+        error: 'Metadata is empty but user objects exist in R2. ' +
+               'Run /api/admin/migrate-metadata first, or investigate.',
+        totalR2: allKeys.length,
+        userObjects: userKeyCount,
+      }, { status: 409 });
+    }
+
+    // 3. Identify orphaned keys (no user_ prefix, not system files)
     const orphanedKeys = allKeys.filter(isOrphaned);
 
     if (orphanedKeys.length === 0) {
