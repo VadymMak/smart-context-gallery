@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySession, getSecret, SESSION_COOKIE } from '@/lib/session';
 
-const PUBLIC_PATHS = ['/login', '/api/auth', '/share'];
+// Matching is literal prefix: pathname === p || pathname.startsWith(p + '/').
+// A page path being public does NOT make its API path public — /api/share
+// is a different prefix from /share and must be listed separately.
+const PUBLIC_PATHS = ['/login', '/api/auth', '/share', '/api/share'];
 const PUBLIC_EXACT = ['/api/admin/generate-thumbs'];
 
 export async function proxy(request: NextRequest) {
