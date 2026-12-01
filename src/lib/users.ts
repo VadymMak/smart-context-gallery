@@ -1,6 +1,7 @@
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { r2, BUCKET } from './r2';
 import bcrypt from 'bcryptjs';
+import { nanoid } from 'nanoid';
 
 export interface User {
   id: string;
@@ -59,7 +60,7 @@ export async function createUser(
 
   const passwordHash = await bcrypt.hash(password, 10);
   const user: UserWithPassword = {
-    id: `user_${Date.now()}`,
+    id: `user_${nanoid(16)}`,
     username,
     displayName,
     role,
